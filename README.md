@@ -31,9 +31,20 @@ Based on research into Duolingo, Strava, GitHub and other habit apps:
 - Dashboard: who learned today, and a Friends panel ranked by today and current run
 - Profiles at `/u/username`. Progress is visible to friends only (enforced by Row-Level Security)
 
+### Stage 3
+
+- **Reactions:** 🔥 and 👏 on friends' sessions (one tap, tap again to take it back). Yours show in your journal
+- **Streak freezes:** everyone starts with 1, each week you call Bingo earns 1 more, hold up to 2.
+  If you miss yesterday, use a freeze to keep your run going. Frozen days show as striped ice squares
+- **Challenges:** "learn on 20 of the next 30 days" with friends. Shared board with everyone's squares,
+  invites, join/decline, leave/delete. Any skill counts. Everyone who reaches the goal wins
+- **Weekly recap** at `/recap`: last week's squares, time vs. the week before, your cards, what you learned,
+  and your friends' week. The dashboard links to it on Mondays and Tuesdays
+
 ### Roadmap
 
-- **Next:** reactions (🔥 👏) on friends' sessions
+- Deploy (Vercel + hosted Supabase) so friends can join from anywhere
+- Weekly recap by email (needs deployment + an email provider such as Resend)
 - **Phase 3:** group challenges, streak freezes, weekly recap email
 - **Phase 4:** GitHub / LeetCode auto-import, milestones, share-as-image
 
@@ -45,7 +56,7 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Postgres + 
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com) (free tier is fine).
 2. **Create the tables:** open *SQL Editor* in Supabase and run each file in
-   [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, then `0002_friends.sql`).
+   [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, `0002_friends.sql`, `0003_reactions_freezes_challenges.sql`).
    With the local Supabase CLI instead: `npx supabase start` applies them, and
    `npx supabase migration up` applies new ones to a running local database.
 3. **Set env vars:**

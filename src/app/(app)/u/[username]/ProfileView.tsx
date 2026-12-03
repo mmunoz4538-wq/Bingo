@@ -14,15 +14,16 @@ import {
 } from "@/lib/stats";
 import type { Session, Skill } from "@/lib/types";
 
-type Props = { skills: Skill[]; sessions: Session[]; isMe: boolean; username: string };
+type Props = { skills: Skill[]; sessions: Session[]; freezes: string[]; isMe: boolean; username: string };
 
-export default function ProfileView({ skills, sessions, isMe, username }: Props) {
+export default function ProfileView({ skills, sessions, freezes, isMe, username }: Props) {
   const todayKey = useTodayKey();
   if (!todayKey) return <div className="min-h-[40vh]" aria-busy />;
 
   const byDay = minutesByDay(sessions);
-  const run = currentStreak(byDay, todayKey).days;
-  const best = longestStreak(byDay);
+  const frozen = new Set(freezes);
+  const run = currentStreak(byDay, todayKey, frozen).days;
+  const best = longestStreak(byDay, frozen);
   const total = sessions.reduce((a, s) => a + s.minutes, 0);
   const weeks = skillWeeks(skills, sessions, todayKey);
   const notes = sessions.filter((s) => s.note).slice(0, 6);
@@ -49,7 +50,7 @@ export default function ProfileView({ skills, sessions, isMe, username }: Props)
       <section className="sheet sticker p-5 sm:p-6">
         <h2 className="font-display mb-4 text-xl font-bold">{isMe ? "Your year" : `@${username}'s year`}</h2>
         <ScrollToEnd className="overflow-x-auto pb-1">
-          <ContributionGrid data={byDay} cell={16} gap={3} label={`@${username}'s learning`} />
+          <ContributionGrid data={byDay} frozen={frozen} cell={16} gap={3} label={`@${username}'s learning`} />
         </ScrollToEnd>
       </section>
 

@@ -30,6 +30,8 @@ type Props = {
   popKey?: string | null;
   showLegend?: boolean;
   label?: string;
+  /** Days covered by a streak freeze */
+  frozen?: Set<string>;
 };
 
 export default function ContributionGrid({
@@ -43,6 +45,7 @@ export default function ContributionGrid({
   popKey,
   showLegend = true,
   label = "Learning activity",
+  frozen,
 }: Props) {
   const todayKey = useTodayKey();
   const [hover, setHover] = useState<{ key: string; x: number; y: number } | null>(null);
@@ -100,13 +103,14 @@ export default function ContributionGrid({
                 const lvl = level(minutes);
                 const isToday = key === todayKey;
                 const isSelected = key === selected;
+                const isFrozen = lvl < 0 && Boolean(frozen?.has(key));
                 const Tag = interactive ? "button" : "span";
                 return (
                   <Tag
                     key={key}
                     role="gridcell"
                     type={interactive ? "button" : undefined}
-                    aria-label={`${fromKey(key).toDateString()}: ${minutes ? formatMinutes(minutes) : "nothing logged"}`}
+                    aria-label={`${fromKey(key).toDateString()}: ${minutes ? formatMinutes(minutes) : isFrozen ? "frozen" : "nothing logged"}`}
                     aria-selected={interactive ? isSelected : undefined}
                     onClick={interactive ? () => onSelect?.(key) : undefined}
                     onMouseEnter={(e) => {
@@ -122,7 +126,11 @@ export default function ContributionGrid({
                     style={{
                       width: cell,
                       height: cell,
-                      background: lvl < 0 ? "var(--empty)" : palette[lvl],
+                      background: isFrozen
+                        ? "repeating-linear-gradient(135deg, #bfe3f7 0 3px, #e3f3fc 3px 6px)"
+                        : lvl < 0
+                          ? "var(--empty)"
+                          : palette[lvl],
                       boxShadow: isSelected
                         ? "0 0 0 2px var(--ink)"
                         : isToday
@@ -154,7 +162,7 @@ export default function ContributionGrid({
           }}
         >
           <strong className="font-semibold">
-            {data[hover.key] ? formatMinutes(data[hover.key]) : "Nothing logged"}
+            {data[hover.key] ? formatMinutes(data[hover.key]) : frozen?.has(hover.key) ? "Frozen ❄" : "Nothing logged"}
           </strong>{" "}
           on {fromKey(hover.key).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
         </div>

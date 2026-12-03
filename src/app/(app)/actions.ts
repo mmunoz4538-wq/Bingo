@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { SKILL_COLORS } from "@/lib/types";
+import { SKILL_COLORS, type Session, type Skill } from "@/lib/types";
+import { freezeBalance } from "@/lib/stats";
+import { addDays, fromKey, toKey } from "@/lib/dates";
 
 export type FormState = { error?: string; ok?: boolean; loggedOn?: string; at?: number };
 
@@ -97,4 +99,53 @@ export async function deleteSession(formData: FormData) {
   const { supabase } = await requireUser();
   await supabase.from("sessions").delete().eq("id", String(formData.get("id")));
   revalidatePath("/dashboard");
+}
+
+/* ───────── reactions ───────── */
+
+export async function toggleReaction(sessionId: string, kind: "fire" | "clap") {
+  const { supabase, user } = await requireUser();
+  if (kind !== "fire" && kind !== "clap") return;
+  const { data: existing } = await supabase
+    .from("reactions")
+    .select("id")
+    .eq("session_id", sessionId)
+    .eq("user_id", user.id)
+    .eq("kind", kind)
+    .maybeSingle();
+  if (existing) await supabase.from("reactions").delete().eq("id", existing.id);
+  else await supabase.from("reactions").insert({ session_id: sessionId, user_id: user.id, kind });
+  revalidatePath("/friends");
+  revalidatePath("/dashboard");
+}
+
+/* ───────── streak freezes ───────── */
+
+export async function applyFreeze(formData: FormData): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+  const day = String(formData.get("day") ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "Invalid day." };
+
+  // Only a recent day can be repaired (allowing for time zones).
+  const ageDays = (Date.now() - new Date(`${day}T12:00:00Z`).getTime()) / 86_400_000;
+  if (ageDays < -1 || ageDays > 3) return { error: "Only yesterday can be repaired." };
+
+  const [{ data: skillRows }, { data: sessionRows }, { data: freezeRows }] = await Promise.all([
+    supabase.from("skills").select("id, name, weekly_goal_days, color, archived").eq("user_id", user.id),
+    supabase.from("sessions").select("id, skill_id, minutes, note, logged_on").eq("user_id", user.id),
+    supabase.from("freezes").select("day").eq("user_id", user.id),
+  ]);
+  const todayKey = toKey(addDays(fromKey(day), 1));
+  const held = freezeBalance(
+    (skillRows ?? []) as Skill[],
+    (sessionRows ?? []) as Session[],
+    (freezeRows ?? []).map((f) => f.day as string),
+    todayKey,
+  );
+  if (held < 1) return { error: "No freezes left. Call Bingo this week to earn one." };
+
+  const { error } = await supabase.from("freezes").insert({ user_id: user.id, day });
+  if (error) return { error: error.message };
+  revalidatePath("/dashboard");
+  return { ok: true };
 }

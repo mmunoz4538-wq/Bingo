@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { FriendData, FriendRequest, Profile, Session, Skill } from "./types";
+import type { FriendData, FriendRequest, Profile, Reaction, Session, Skill } from "./types";
 
 type Row = {
   id: string;
@@ -40,7 +40,7 @@ export async function loadFriends(
   const since = new Date();
   since.setDate(since.getDate() - days);
 
-  const [{ data: skillRows }, { data: sessionRows }] = await Promise.all([
+  const [{ data: skillRows }, { data: sessionRows }, { data: freezeRows }] = await Promise.all([
     supabase
       .from("skills")
       .select("id, user_id, name, weekly_goal_days, color, archived")
@@ -54,6 +54,7 @@ export async function loadFriends(
       .gte("logged_on", since.toISOString().slice(0, 10))
       .order("logged_on", { ascending: false })
       .order("created_at", { ascending: false }),
+    supabase.from("freezes").select("user_id, day").in("user_id", ids),
   ]);
 
   const skills = (skillRows ?? []) as Skill[];
@@ -64,6 +65,7 @@ export async function loadFriends(
       profile,
       skills: skills.filter((s) => s.user_id === profile.id),
       sessions: sessions.filter((s) => s.user_id === profile.id),
+      freezes: (freezeRows ?? []).filter((f) => f.user_id === profile.id).map((f) => f.day as string),
     }))
     .sort((a, b) => a.profile.username.localeCompare(b.profile.username));
 
@@ -83,4 +85,20 @@ export async function friendshipWith(supabase: SupabaseClient, me: string, them:
     state: data.requester === me ? ("sent" as const) : ("received" as const),
     id: data.id as string,
   };
+}
+
+/** Reactions on the given sessions, with the reactor's username. */
+export async function loadReactions(supabase: SupabaseClient, sessionIds: string[]): Promise<Reaction[]> {
+  if (sessionIds.length === 0) return [];
+  const { data } = await supabase
+    .from("reactions")
+    .select("id, session_id, user_id, kind, profiles!reactions_user_id_fkey(username)")
+    .in("session_id", sessionIds.slice(0, 200));
+  return ((data ?? []) as unknown as (Reaction & { profiles: { username: string } | null })[]).map((r) => ({
+    id: r.id,
+    session_id: r.session_id,
+    user_id: r.user_id,
+    kind: r.kind,
+    username: r.profiles?.username,
+  }));
 }

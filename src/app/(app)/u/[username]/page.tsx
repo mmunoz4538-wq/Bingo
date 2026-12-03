@@ -30,10 +30,11 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
 
   let skills: Skill[] = [];
   let sessions: Session[] = [];
+  let freezes: string[] = [];
   if (canSee) {
     const since = new Date();
     since.setDate(since.getDate() - 400);
-    const [{ data: s1 }, { data: s2 }] = await Promise.all([
+    const [{ data: s1 }, { data: s2 }, { data: f1 }] = await Promise.all([
       supabase
         .from("skills")
         .select("id, user_id, name, weekly_goal_days, color, archived")
@@ -46,9 +47,11 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
         .eq("user_id", profile.id)
         .gte("logged_on", since.toISOString().slice(0, 10))
         .order("logged_on", { ascending: false }),
+      supabase.from("freezes").select("day").eq("user_id", profile.id),
     ]);
     skills = (s1 ?? []) as Skill[];
     sessions = (s2 ?? []) as Session[];
+    freezes = (f1 ?? []).map((f) => f.day as string);
   }
 
   const joined = new Date(profile.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" });
@@ -92,7 +95,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
       </header>
 
       {canSee ? (
-        <ProfileView skills={skills} sessions={sessions} isMe={isMe} username={profile.username} />
+        <ProfileView skills={skills} sessions={sessions} freezes={freezes} isMe={isMe} username={profile.username} />
       ) : (
         <div className="sheet mx-auto max-w-lg space-y-2 p-8 text-center">
           <h2 className="font-display text-2xl font-bold">Progress is shared with friends</h2>

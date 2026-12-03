@@ -32,7 +32,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isPrivate = ["/dashboard", "/skills", "/friends", "/u/"].some((p) => path.startsWith(p));
+  const isPrivate = ["/dashboard", "/skills", "/friends", "/challenges", "/recap", "/u/"].some((p) => path.startsWith(p));
 
   if (!user && isPrivate) {
     const url = request.nextUrl.clone();

@@ -14,7 +14,7 @@ type Props = {
 // Dashboard panel: each friend's current run and their week at a glance.
 export default function FriendsStrip({ friends, days, todayKey, incomingRequests }: Props) {
   const rows = friends
-    .map((f) => ({ f, s: friendSummary(f.skills, f.sessions, todayKey) }))
+    .map((f) => ({ f, s: friendSummary(f.skills, f.sessions, todayKey, f.freezes) }))
     .sort((a, b) => Number(b.s.loggedToday) - Number(a.s.loggedToday) || b.s.run - a.s.run);
 
   return (

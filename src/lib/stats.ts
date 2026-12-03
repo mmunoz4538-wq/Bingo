@@ -9,31 +9,87 @@ export function minutesByDay(sessions: Session[]): Record<string, number> {
 
 /**
  * Current run of consecutive active days. A run that ended yesterday is still
- * "alive" — today isn't over yet, so we never show a broken streak before midnight.
+ * "alive" (today isn't over yet), so we never show a broken streak before midnight.
+ * Frozen days keep a run connected but don't add to it.
  */
-export function currentStreak(byDay: Record<string, number>, todayKey: string) {
+export function currentStreak(
+  byDay: Record<string, number>,
+  todayKey: string,
+  frozen: Set<string> = new Set(),
+) {
   const today = fromKey(todayKey);
   const loggedToday = (byDay[todayKey] ?? 0) > 0;
   let cursor = loggedToday ? today : addDays(today, -1);
   let days = 0;
-  while ((byDay[toKey(cursor)] ?? 0) > 0) {
-    days++;
+  for (;;) {
+    const k = toKey(cursor);
+    if ((byDay[k] ?? 0) > 0) days++;
+    else if (!frozen.has(k)) break;
     cursor = addDays(cursor, -1);
   }
   return { days, loggedToday };
 }
 
-export function longestStreak(byDay: Record<string, number>): number {
-  const keys = Object.keys(byDay).filter((k) => byDay[k] > 0).sort();
+export function longestStreak(byDay: Record<string, number>, frozen: Set<string> = new Set()): number {
+  const keys = [...new Set([...Object.keys(byDay).filter((k) => byDay[k] > 0), ...frozen])].sort();
   let best = 0;
   let run = 0;
   let prev: string | null = null;
   for (const k of keys) {
-    run = prev && toKey(addDays(fromKey(prev), 1)) === k ? run + 1 : 1;
+    const learned = (byDay[k] ?? 0) > 0 ? 1 : 0;
+    run = prev && toKey(addDays(fromKey(prev), 1)) === k ? run + learned : learned;
     best = Math.max(best, run);
     prev = k;
   }
   return best;
+}
+
+/* ───────── streak freezes ─────────
+   Everyone starts with 1. Each week you call Bingo on any skill earns 1 more.
+   You can hold at most 2. Using one covers a single missed day. */
+
+export const MAX_FREEZES = 2;
+
+export function freezeBalance(
+  skills: Skill[],
+  sessions: Session[],
+  freezes: string[],
+  todayKey: string,
+): number {
+  const thisWeek = startOfWeek(fromKey(todayKey));
+  const firstDay = [...sessions.map((s) => s.logged_on), ...freezes].sort()[0];
+  let held = 1;
+  if (!firstDay) return held;
+
+  let week = startOfWeek(fromKey(firstDay));
+  while (week <= thisWeek) {
+    const a = toKey(week);
+    const b = toKey(addDays(week, 6));
+    held -= freezes.filter((d) => d >= a && d <= b).length;
+    held = Math.max(0, held);
+    if (week < thisWeek) {
+      const bingo = skills.some((sk) => {
+        const days = new Set(
+          sessions.filter((s) => s.skill_id === sk.id && s.logged_on >= a && s.logged_on <= b).map((s) => s.logged_on),
+        );
+        return days.size >= sk.weekly_goal_days;
+      });
+      if (bingo) held = Math.min(MAX_FREEZES, held + 1);
+    }
+    week = addDays(week, 7);
+  }
+  return held;
+}
+
+/**
+ * If yesterday was missed but the run before it is alive, a freeze can repair it.
+ * Returns the run length that would be saved, or 0 when there's nothing to repair.
+ */
+export function repairableRun(byDay: Record<string, number>, frozen: Set<string>, todayKey: string): number {
+  const yesterday = toKey(addDays(fromKey(todayKey), -1));
+  if ((byDay[yesterday] ?? 0) > 0 || frozen.has(yesterday)) return 0;
+  const { days } = currentStreak(byDay, yesterday, frozen); // run ending the day before yesterday
+  return days;
 }
 
 /** Minutes so far this week vs. the same span of last week (Strava-style snapshot). */
@@ -170,9 +226,14 @@ export type FriendSummary = {
   latest: Session | null;
 };
 
-export function friendSummary(skills: Skill[], sessions: Session[], todayKey: string): FriendSummary {
+export function friendSummary(
+  skills: Skill[],
+  sessions: Session[],
+  todayKey: string,
+  freezes: string[] = [],
+): FriendSummary {
   const byDay = minutesByDay(sessions);
-  const { days, loggedToday } = currentStreak(byDay, todayKey);
+  const { days, loggedToday } = currentStreak(byDay, todayKey, new Set(freezes));
   const week = weekDays(todayKey);
   const weekActive = new Set(sessions.filter((s) => week.includes(s.logged_on)).map((s) => s.logged_on));
   const weeks = skillWeeks(skills, sessions, todayKey);

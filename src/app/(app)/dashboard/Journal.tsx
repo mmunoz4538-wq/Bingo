@@ -6,9 +6,10 @@ import { fromKey } from "@/lib/dates";
 import { swatch } from "@/lib/colors";
 import { formatMinutes } from "@/lib/stats";
 import { useTodayKey } from "@/lib/useToday";
-import type { Session, Skill } from "@/lib/types";
+import type { Reaction, Session, Skill } from "@/lib/types";
+import Reactions from "@/components/Reactions";
 
-type Props = { sessions: Session[]; skillById: Record<string, Skill> };
+type Props = { sessions: Session[]; skillById: Record<string, Skill>; reactions: Reaction[]; me: string };
 
 function dayLabel(key: string, todayKey: string | null): string {
   if (!todayKey) return key;
@@ -18,7 +19,7 @@ function dayLabel(key: string, todayKey: string | null): string {
   return fromKey(key).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
 }
 
-export default function Journal({ sessions, skillById }: Props) {
+export default function Journal({ sessions, skillById, reactions, me }: Props) {
   const todayKey = useTodayKey();
   const [limit, setLimit] = useState(12);
   const shown = sessions.slice(0, limit);
@@ -61,6 +62,12 @@ export default function Journal({ sessions, skillById }: Props) {
                             <span className="text-pencil">for {formatMinutes(s.minutes)}</span>
                           </div>
                           {s.note && <p className="text-[15px] text-ink/85">{s.note}</p>}
+                          <Reactions
+                            sessionId={s.id}
+                            reactions={reactions.filter((r) => r.session_id === s.id)}
+                            me={me}
+                            canReact={false}
+                          />
                         </div>
                         <RemoveButton id={s.id} />
                       </li>

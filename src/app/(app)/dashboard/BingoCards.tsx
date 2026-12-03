@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PALETTES } from "@/lib/colors";
 import type { SkillWeek } from "@/lib/stats";
 
@@ -12,8 +13,11 @@ export default function BingoCards({ weeks, days, todayKey }: Props) {
     <div className="sheet sticker p-5 sm:p-6">
       <div className="mb-5 flex items-baseline justify-between gap-4">
         <h2 className="font-display text-xl font-bold">This week&apos;s card</h2>
-        <span className="text-sm text-pencil">
+        <span className="flex items-baseline gap-3 text-sm text-pencil">
           {daysLeft === 1 ? "Last day of the week" : `${daysLeft} days left`}
+          <Link href="/recap" className="font-medium text-ink underline-offset-2 hover:underline">
+            Last week
+          </Link>
         </span>
       </div>
 

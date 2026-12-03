@@ -11,10 +11,13 @@ import Journal from "./Journal";
 import FriendsStrip from "./FriendsStrip";
 import FriendsToday from "./FriendsToday";
 import { useTodayKey } from "@/lib/useToday";
-import { fromKey } from "@/lib/dates";
+import { addDays, fromKey, toKey } from "@/lib/dates";
+import RepairRun from "./RepairRun";
 import {
   currentStreak,
+  freezeBalance,
   formatHours,
+  repairableRun,
   formatMinutes,
   longestStreak,
   milestones,
@@ -23,7 +26,9 @@ import {
   weekDays,
   weekSnapshot,
 } from "@/lib/stats";
-import type { FriendData, Session, Skill } from "@/lib/types";
+import type { Challenge, FriendData, Reaction, Session, Skill } from "@/lib/types";
+import ChallengesPanel from "./ChallengesPanel";
+import Link from "next/link";
 
 type Props = {
   skills: Skill[];
@@ -31,9 +36,23 @@ type Props = {
   sessions: Session[];
   friends: FriendData[];
   incomingRequests: number;
+  freezes: string[];
+  reactions: Reaction[];
+  me: string;
+  challenges: Challenge[];
 };
 
-export default function DashboardView({ skills, allSkills, sessions, friends, incomingRequests }: Props) {
+export default function DashboardView({
+  skills,
+  allSkills,
+  sessions,
+  friends,
+  incomingRequests,
+  freezes,
+  reactions,
+  me,
+  challenges,
+}: Props) {
   const todayKey = useTodayKey();
   const [view, setView] = useState<string>("all");
   const [selected, setSelected] = useState<string | null>(null);
@@ -48,11 +67,15 @@ export default function DashboardView({ skills, allSkills, sessions, friends, in
   );
   const byDayAll = useMemo(() => minutesByDay(sessions), [sessions]);
   const byDayVisible = useMemo(() => minutesByDay(visible), [visible]);
+  const frozen = useMemo(() => new Set(freezes), [freezes]);
 
   if (!todayKey) return <div className="min-h-[60vh]" aria-busy />;
 
-  const streak = currentStreak(byDayAll, todayKey);
-  const best = longestStreak(byDayAll);
+  const streak = currentStreak(byDayAll, todayKey, frozen);
+  const best = longestStreak(byDayAll, frozen);
+  const freezesHeld = freezeBalance(skills, sessions, freezes, todayKey);
+  const repairRun = repairableRun(byDayAll, frozen, todayKey);
+  const yesterdayKey = toKey(addDays(fromKey(todayKey), -1));
   const snap = weekSnapshot(sessions, todayKey);
   const weeks = skillWeeks(skills, sessions, todayKey);
   const totalMinutes = sessions.reduce((a, s) => a + s.minutes, 0);
@@ -87,6 +110,20 @@ export default function DashboardView({ skills, allSkills, sessions, friends, in
     <div className="space-y-6">
       {celebrate && (
         <BingoCelebration skillName={celebrate.name} goal={celebrate.goal} onDone={endCelebration} />
+      )}
+
+      {[1, 2].includes(fromKey(todayKey).getDay()) && sessions.some((s) => s.logged_on < days[0] && s.logged_on >= toKey(addDays(fromKey(days[0]), -7))) && (
+        <Link
+          href="/recap"
+          className="sheet sticker flex items-center gap-4 border-ink px-5 py-3 transition hover:-translate-y-0.5"
+        >
+          <span className="font-display text-2xl" aria-hidden>📬</span>
+          <span className="flex-1">
+            <strong>Your week in review is ready.</strong>{" "}
+            <span className="text-pencil">See last week&apos;s squares, Bingos and what you learned.</span>
+          </span>
+          <span className="text-sm font-semibold">Open</span>
+        </Link>
       )}
 
       {/* ── Today ─────────────────────────────── */}
@@ -143,11 +180,20 @@ export default function DashboardView({ skills, allSkills, sessions, friends, in
             })}
           </div>
 
+          {repairRun > 0 && freezesHeld > 0 && (
+            <RepairRun day={yesterdayKey} run={repairRun} held={freezesHeld} />
+          )}
+
           {/* Friends today */}
           <FriendsToday friends={friends} todayKey={todayKey} />
 
           <dl className="mt-auto grid grid-cols-2 gap-x-6 gap-y-5 border-t border-white/15 pt-6 sm:grid-cols-4">
-            <Stat value={`${streak.days}`} unit={streak.days === 1 ? "day" : "days"} label="Current run" />
+            <Stat
+              value={`${streak.days}`}
+              unit={streak.days === 1 ? "day" : "days"}
+              label="Current run"
+              note={`❄ ${freezesHeld} ${freezesHeld === 1 ? "freeze" : "freezes"} saved`}
+            />
             <Stat value={`${best}`} unit={best === 1 ? "day" : "days"} label="Longest run" />
             <Stat
               value={formatHours(snap.thisWeek)}
@@ -192,6 +238,7 @@ export default function DashboardView({ skills, allSkills, sessions, friends, in
             selected={selected}
             onSelect={(k) => setSelected(k === selected ? null : k)}
             popKey={popKey}
+            frozen={view === "all" ? frozen : undefined}
             cell={16}
             gap={3}
           />
@@ -228,10 +275,11 @@ export default function DashboardView({ skills, allSkills, sessions, friends, in
       <section className="grid items-start gap-6 lg:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-6">
           <BingoCards weeks={weeks} days={days} todayKey={todayKey} />
-          <Journal sessions={sessions} skillById={skillById} />
+          <Journal sessions={sessions} skillById={skillById} reactions={reactions} me={me} />
         </div>
         <div className="min-w-0 space-y-6">
           <FriendsStrip friends={friends} days={days} todayKey={todayKey} incomingRequests={incomingRequests} />
+          <ChallengesPanel challenges={challenges} me={me} todayKey={todayKey} />
           <Milestones items={badges} />
         </div>
       </section>

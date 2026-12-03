@@ -9,7 +9,8 @@ import { useTodayKey } from "@/lib/useToday";
 import { fromKey } from "@/lib/dates";
 import { swatch } from "@/lib/colors";
 import { formatMinutes, friendSummary, minutesByDay, skillWeeks, weekDays } from "@/lib/stats";
-import type { FriendData, Session, Skill } from "@/lib/types";
+import type { FriendData, Reaction, Session, Skill } from "@/lib/types";
+import Reactions from "@/components/Reactions";
 
 function dayLabel(key: string, todayKey: string) {
   const diff = Math.round((fromKey(todayKey).getTime() - fromKey(key).getTime()) / 86_400_000);
@@ -19,7 +20,15 @@ function dayLabel(key: string, todayKey: string) {
   return fromKey(key).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-export default function FriendsView({ friends }: { friends: FriendData[] }) {
+export default function FriendsView({
+  friends,
+  reactions,
+  me,
+}: {
+  friends: FriendData[];
+  reactions: Reaction[];
+  me: string;
+}) {
   const todayKey = useTodayKey();
   if (!todayKey) return <div className="min-h-[40vh]" aria-busy />;
 
@@ -41,7 +50,7 @@ export default function FriendsView({ friends }: { friends: FriendData[] }) {
 
   const days = weekDays(todayKey);
   const rows = friends
-    .map((f) => ({ f, s: friendSummary(f.skills, f.sessions, todayKey) }))
+    .map((f) => ({ f, s: friendSummary(f.skills, f.sessions, todayKey, f.freezes) }))
     .sort((a, b) => Number(b.s.loggedToday) - Number(a.s.loggedToday) || b.s.run - a.s.run);
 
   // Combined activity feed across friends.
@@ -84,6 +93,7 @@ export default function FriendsView({ friends }: { friends: FriendData[] }) {
                 <ScrollToEnd className="overflow-x-auto">
                   <ContributionGrid
                     data={minutesByDay(f.sessions)}
+                    frozen={new Set(f.freezes ?? [])}
                     weeks={38}
                     cell={13}
                     gap={3}
@@ -144,7 +154,15 @@ export default function FriendsView({ friends }: { friends: FriendData[] }) {
                         {s.note}
                       </p>
                     )}
-                    <p className="mt-1 text-xs text-pencil">{dayLabel(s.logged_on, todayKey)}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <Reactions
+                        sessionId={s.id}
+                        reactions={reactions.filter((r) => r.session_id === s.id)}
+                        me={me}
+                        canReact
+                      />
+                      <p className="mt-1.5 text-xs text-pencil">{dayLabel(s.logged_on, todayKey)}</p>
+                    </div>
                   </div>
                 </li>
               );

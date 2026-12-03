@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { loadFriends } from "@/lib/friends";
+import { loadFriends, loadReactions } from "@/lib/friends";
+import { loadChallenges } from "@/lib/challenges";
 import DashboardView from "./DashboardView";
 import type { Session, Skill } from "@/lib/types";
 
@@ -14,7 +15,7 @@ export default async function Dashboard() {
   const since = new Date();
   since.setDate(since.getDate() - 400);
 
-  const [{ data: skillRows }, { data: sessionRows }, { friends, requests }] = await Promise.all([
+  const [{ data: skillRows }, { data: sessionRows }, { friends, requests }, { data: freezeRows }, challenges] = await Promise.all([
     supabase
       .from("skills")
       .select("id, name, weekly_goal_days, color, archived")
@@ -28,11 +29,14 @@ export default async function Dashboard() {
       .order("logged_on", { ascending: false })
       .order("created_at", { ascending: false }),
     loadFriends(supabase, me, 120),
+    supabase.from("freezes").select("day").eq("user_id", me),
+    loadChallenges(supabase, me),
   ]);
 
   const allSkills = (skillRows ?? []) as Skill[];
   const sessions = (sessionRows ?? []) as Session[];
   const skills = allSkills.filter((s) => !s.archived);
+  const reactions = await loadReactions(supabase, sessions.slice(0, 60).map((s) => s.id));
 
   if (skills.length === 0) {
     return (
@@ -53,6 +57,10 @@ export default async function Dashboard() {
       sessions={sessions}
       friends={friends}
       incomingRequests={requests.filter((r) => r.direction === "incoming").length}
+      freezes={(freezeRows ?? []).map((f) => f.day as string)}
+      reactions={reactions}
+      me={me}
+      challenges={challenges}
     />
   );
 }

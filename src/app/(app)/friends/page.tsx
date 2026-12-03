@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { loadFriends } from "@/lib/friends";
+import { loadFriends, loadReactions } from "@/lib/friends";
 import AddFriendForm from "./AddFriendForm";
 import FriendsView from "./FriendsView";
 import Requests from "./Requests";
@@ -15,6 +15,9 @@ export default async function FriendsPage() {
     loadFriends(supabase, me, 130),
     supabase.from("profiles").select("username").eq("id", me).single(),
   ]);
+
+  const feedIds = friends.flatMap((f) => f.sessions.slice(0, 20).map((s) => s.id));
+  const reactions = await loadReactions(supabase, feedIds);
 
   return (
     <div className="space-y-8">
@@ -32,7 +35,7 @@ export default async function FriendsPage() {
 
       <Requests requests={requests} />
 
-      <FriendsView friends={friends} />
+      <FriendsView friends={friends} reactions={reactions} me={me} />
     </div>
   );
 }
