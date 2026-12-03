@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   { href: "/dashboard", label: "Today" },
+  { href: "/friends", label: "Friends" },
   { href: "/skills", label: "Skills" },
 ];
 
@@ -19,7 +20,7 @@ export default function NavLinks() {
             key={l.href}
             href={l.href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+            className={`rounded-md px-2.5 py-1.5 sm:px-3 text-sm font-medium transition ${
               active ? "bg-ink text-paper" : "text-pencil hover:text-ink"
             }`}
           >

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/login/actions";
 import { Wordmark } from "@/components/Logo";
 import NavLinks from "./NavLinks";
+import BingoBall from "@/components/BingoBall";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -23,12 +24,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="sticky top-0 z-20 border-b border-rule-strong bg-sheet/90 backdrop-blur">
         <nav className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2.5 sm:gap-6 sm:px-6">
           <Link href="/dashboard" aria-label="Bingo home">
-            <Wordmark />
+            <Wordmark compact />
           </Link>
           <NavLinks />
-          <span className="ml-auto hidden text-sm text-pencil sm:inline">@{profile?.username}</span>
+          <Link
+            href={`/u/${profile?.username ?? ""}`}
+            className="ml-auto hidden items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-medium transition hover:bg-paper sm:inline-flex"
+          >
+            <BingoBall username={profile?.username ?? "?"} size={28} />
+            @{profile?.username}
+          </Link>
           <form action={signOut} className="ml-auto sm:ml-0">
-            <button className="btn-quiet">Log out</button>
+            <button className="btn-quiet whitespace-nowrap px-2.5 sm:px-3">Log out</button>
           </form>
         </nav>
       </header>

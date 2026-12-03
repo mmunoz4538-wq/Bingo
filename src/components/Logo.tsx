@@ -19,11 +19,11 @@ export function LogoMark({ size = 22 }: { size?: number }) {
   );
 }
 
-export function Wordmark() {
+export function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
       <LogoMark />
-      <span className="font-display text-xl font-bold tracking-tight">Bingo</span>
+      <span className={`font-display text-xl font-bold tracking-tight ${compact ? "hidden sm:inline" : ""}`}>Bingo</span>
     </span>
   );
 }

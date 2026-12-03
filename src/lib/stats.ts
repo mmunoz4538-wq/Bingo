@@ -157,3 +157,32 @@ export function formatHours(min: number): string {
   const h = min / 60;
   return h >= 10 ? `${Math.round(h)}` : `${Math.round(h * 10) / 10}`;
 }
+
+/* ───────── friends ───────── */
+
+export type FriendSummary = {
+  run: number;
+  loggedToday: boolean;
+  weekActive: Set<string>;
+  bingos: number; // skills with this week's card complete
+  skillCount: number;
+  weekMinutes: number;
+  latest: Session | null;
+};
+
+export function friendSummary(skills: Skill[], sessions: Session[], todayKey: string): FriendSummary {
+  const byDay = minutesByDay(sessions);
+  const { days, loggedToday } = currentStreak(byDay, todayKey);
+  const week = weekDays(todayKey);
+  const weekActive = new Set(sessions.filter((s) => week.includes(s.logged_on)).map((s) => s.logged_on));
+  const weeks = skillWeeks(skills, sessions, todayKey);
+  return {
+    run: days,
+    loggedToday,
+    weekActive,
+    bingos: weeks.filter((w) => w.bingo).length,
+    skillCount: skills.length,
+    weekMinutes: sessions.filter((s) => week.includes(s.logged_on)).reduce((a, s) => a + s.minutes, 0),
+    latest: sessions[0] ?? null,
+  };
+}

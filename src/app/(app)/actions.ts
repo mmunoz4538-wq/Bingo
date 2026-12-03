@@ -28,6 +28,7 @@ export async function addSkill(_prev: FormState, formData: FormData): Promise<Fo
   const { count } = await supabase
     .from("skills")
     .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
     .eq("archived", false);
   if ((count ?? 0) >= 5) return { error: "Focus! You can track up to 5 skills at once." };
 

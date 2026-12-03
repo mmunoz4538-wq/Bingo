@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import ContributionGrid from "@/components/ContributionGrid";
+import ScrollToEnd from "@/components/ScrollToEnd";
+import BingoCelebration from "@/components/BingoCelebration";
 import LogSessionForm from "./LogSessionForm";
 import BingoCards from "./BingoCards";
 import Milestones from "./Milestones";
 import Journal from "./Journal";
-import ScrollToEnd from "@/components/ScrollToEnd";
+import FriendsStrip from "./FriendsStrip";
+import FriendsToday from "./FriendsToday";
 import { useTodayKey } from "@/lib/useToday";
 import { fromKey } from "@/lib/dates";
 import {
@@ -20,19 +23,29 @@ import {
   weekDays,
   weekSnapshot,
 } from "@/lib/stats";
-import type { Session, Skill } from "@/lib/types";
+import type { FriendData, Session, Skill } from "@/lib/types";
 
-type Props = { skills: Skill[]; allSkills: Skill[]; sessions: Session[] };
+type Props = {
+  skills: Skill[];
+  allSkills: Skill[];
+  sessions: Session[];
+  friends: FriendData[];
+  incomingRequests: number;
+};
 
-export default function DashboardView({ skills, allSkills, sessions }: Props) {
+export default function DashboardView({ skills, allSkills, sessions, friends, incomingRequests }: Props) {
   const todayKey = useTodayKey();
   const [view, setView] = useState<string>("all");
   const [selected, setSelected] = useState<string | null>(null);
   const [popKey, setPopKey] = useState<string | null>(null);
+  const [celebrate, setCelebrate] = useState<{ name: string; goal: number } | null>(null);
+  const endCelebration = useCallback(() => setCelebrate(null), []);
 
   const skillById = useMemo(() => Object.fromEntries(allSkills.map((s) => [s.id, s])), [allSkills]);
-
-  const visible = view === "all" ? sessions : sessions.filter((s) => s.skill_id === view);
+  const visible = useMemo(
+    () => (view === "all" ? sessions : sessions.filter((s) => s.skill_id === view)),
+    [sessions, view],
+  );
   const byDayAll = useMemo(() => minutesByDay(sessions), [sessions]);
   const byDayVisible = useMemo(() => minutesByDay(visible), [visible]);
 
@@ -53,60 +66,87 @@ export default function DashboardView({ skills, allSkills, sessions }: Props) {
   const todayMinutes = byDayAll[todayKey] ?? 0;
   const gridColor = view === "all" ? "green" : (skillById[view]?.color ?? "green");
   const daySessions = selected ? sessions.filter((s) => s.logged_on === selected) : [];
-
   const delta = snap.thisWeek - snap.lastWeek;
 
+  function handleLogged(day: string, skillId: string) {
+    setPopKey(day);
+    // Did this log complete the skill's weekly card?
+    const w = weeks.find((x) => x.skill.id === skillId);
+    if (
+      w &&
+      days.includes(day) &&
+      !w.bingo &&
+      !w.activeDays.has(day) &&
+      w.activeDays.size + 1 >= w.skill.weekly_goal_days
+    ) {
+      setCelebrate({ name: w.skill.name, goal: w.skill.weekly_goal_days });
+    }
+  }
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      {celebrate && (
+        <BingoCelebration skillName={celebrate.name} goal={celebrate.goal} onDone={endCelebration} />
+      )}
+
       {/* ── Today ─────────────────────────────── */}
-      <section className="grid gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="flex flex-col gap-7 py-2">
+      <section className="grid gap-6 lg:grid-cols-[1fr_390px]">
+        <div className="board flex min-w-0 flex-col gap-8 rounded-2xl p-6 sm:p-8">
           <div className="space-y-3">
-            <p className="text-pencil">
+            <p className="text-white/60">
               {fromKey(todayKey).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
             </p>
-            <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">
+            <h1 className="font-display text-4xl leading-[1.02] font-extrabold tracking-tight sm:text-[52px]">
               {todayMinutes > 0 ? (
-                <>Today&apos;s square is <span className="highlight">filled</span>.</>
+                <>
+                  Today&apos;s square is <span className="text-marker">filled.</span>
+                </>
               ) : streak.days > 0 ? (
                 <>Keep your {streak.days}-day run going.</>
               ) : (
                 <>Today&apos;s square is waiting.</>
               )}
             </h1>
-            <p className="max-w-md text-pencil">
+            <p className="max-w-md text-white/70">
               {todayMinutes > 0
-                ? `${formatMinutes(todayMinutes)} logged today. Anything more makes the square darker.`
+                ? `${formatMinutes(todayMinutes)} logged today. More time makes the square darker.`
                 : "Any session counts, even five minutes."}
             </p>
           </div>
 
           {/* This week, Mon–Sun */}
-          <div className="flex gap-2" aria-label="This week">
+          <div className="flex gap-2 sm:gap-3" aria-label="This week">
             {days.map((d) => {
               const on = (byDayAll[d] ?? 0) > 0;
               const future = d > todayKey;
+              const isToday = d === todayKey;
               return (
-                <div key={d} className="flex flex-col items-center gap-1.5">
+                <div key={d} className="flex flex-col items-center gap-2">
                   <span
-                    className={`flex h-9 w-9 items-center justify-center rounded-md border text-sm font-semibold ${
+                    className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-bold sm:h-12 sm:w-12 ${
                       on
-                        ? "border-leaf bg-leaf text-white"
-                        : future
-                          ? "border-dashed border-rule-strong text-pencil/60"
-                          : "border-rule-strong bg-sheet text-pencil"
+                        ? "bg-leaf text-white shadow-[0_3px_0_#1d6e3b]"
+                        : isToday
+                          ? "border-2 border-marker"
+                          : future
+                            ? "border-2 border-dashed border-white/20"
+                            : "border-2 border-white/25"
                     } ${d === popKey ? "square-pop" : ""}`}
                   >
                     {on ? "✓" : ""}
                   </span>
-                  <span className={`text-xs ${d === todayKey ? "font-semibold text-ink" : "text-pencil"}`}>
+                  <span className={`text-xs ${isToday ? "font-bold text-marker" : "text-white/55"}`}>
                     {fromKey(d).toLocaleDateString(undefined, { weekday: "narrow" })}
                   </span>
                 </div>
               );
             })}
           </div>
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-rule-strong bg-rule-strong sm:grid-cols-4">
+
+          {/* Friends today */}
+          <FriendsToday friends={friends} todayKey={todayKey} />
+
+          <dl className="mt-auto grid grid-cols-2 gap-x-6 gap-y-5 border-t border-white/15 pt-6 sm:grid-cols-4">
             <Stat value={`${streak.days}`} unit={streak.days === 1 ? "day" : "days"} label="Current run" />
             <Stat value={`${best}`} unit={best === 1 ? "day" : "days"} label="Longest run" />
             <Stat
@@ -117,36 +157,29 @@ export default function DashboardView({ skills, allSkills, sessions }: Props) {
                 snap.lastWeek === 0 && snap.thisWeek === 0
                   ? undefined
                   : delta >= 0
-                    ? `${formatMinutes(delta)} more than last week`
+                    ? `+${formatMinutes(delta)} vs last week`
                     : `${formatMinutes(-delta)} behind last week`
               }
             />
             <Stat value={formatHours(totalMinutes)} unit="h" label="All time" />
-          </div>
-
+          </dl>
         </div>
 
-        <div className="sheet p-5">
-          <h2 className="font-display mb-4 text-lg font-semibold">Log a session</h2>
-          <LogSessionForm skills={skills} todayKey={todayKey} onLogged={(d) => setPopKey(d)} />
+        <div className="sheet sticker p-5 sm:p-6">
+          <h2 className="font-display mb-4 text-xl font-bold">Log a session</h2>
+          <LogSessionForm skills={skills} todayKey={todayKey} onLogged={handleLogged} />
         </div>
       </section>
 
       {/* ── Grid ──────────────────────────────── */}
-      <section className="sheet space-y-4 p-5">
+      <section className="sheet sticker space-y-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-display mr-2 text-lg font-semibold">Your year</h2>
+          <h2 className="font-display mr-2 text-xl font-bold">Your year</h2>
           <button type="button" className="chip" data-on={view === "all"} onClick={() => setView("all")}>
             Everything
           </button>
           {skills.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className="chip"
-              data-on={view === s.id}
-              onClick={() => setView(s.id)}
-            >
+            <button key={s.id} type="button" className="chip" data-on={view === s.id} onClick={() => setView(s.id)}>
               {s.name}
             </button>
           ))}
@@ -165,7 +198,7 @@ export default function DashboardView({ skills, allSkills, sessions }: Props) {
         </ScrollToEnd>
 
         {selected && (
-          <div className="rounded-md border border-rule bg-paper p-4">
+          <div className="rounded-lg border border-rule bg-paper p-4">
             <div className="mb-2 flex items-baseline justify-between gap-4">
               <h3 className="font-semibold">
                 {fromKey(selected).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
@@ -191,27 +224,30 @@ export default function DashboardView({ skills, allSkills, sessions }: Props) {
         )}
       </section>
 
-      {/* ── Weekly bingo + milestones ─────────── */}
-      <section className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <BingoCards weeks={weeks} days={days} todayKey={todayKey} />
-        <Milestones items={badges} />
+      {/* ── Week card + journal | friends + milestones ─ */}
+      <section className="grid items-start gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="min-w-0 space-y-6">
+          <BingoCards weeks={weeks} days={days} todayKey={todayKey} />
+          <Journal sessions={sessions} skillById={skillById} />
+        </div>
+        <div className="min-w-0 space-y-6">
+          <FriendsStrip friends={friends} days={days} todayKey={todayKey} incomingRequests={incomingRequests} />
+          <Milestones items={badges} />
+        </div>
       </section>
-
-      {/* ── Journal ───────────────────────────── */}
-      <Journal sessions={sessions} skillById={skillById} />
     </div>
   );
 }
 
 function Stat({ value, unit, label, note }: { value: string; unit: string; label: string; note?: string }) {
   return (
-    <div className="bg-sheet px-5 py-4">
-      <div className="text-sm text-pencil">{label}</div>
-      <div className="font-display mt-1 text-3xl font-bold tabular-nums">
+    <div>
+      <dt className="text-sm text-white/60">{label}</dt>
+      <dd className="font-display mt-0.5 text-3xl font-bold tabular-nums">
         {value}
-        <span className="ml-1 text-base font-medium text-pencil">{unit}</span>
-      </div>
-      {note && <div className="mt-1 text-xs text-pencil">{note}</div>}
+        <span className="ml-1 text-base font-medium text-white/60">{unit}</span>
+      </dd>
+      {note && <dd className="mt-0.5 text-xs text-white/60">{note}</dd>}
     </div>
   );
 }

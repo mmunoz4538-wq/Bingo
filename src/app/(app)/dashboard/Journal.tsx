@@ -31,8 +31,8 @@ export default function Journal({ sessions, skillById }: Props) {
   }
 
   return (
-    <section className="sheet p-5">
-      <h2 className="font-display mb-4 text-lg font-semibold">Learning journal</h2>
+    <section className="sheet sticker p-5 sm:p-6">
+      <h2 className="font-display mb-4 text-xl font-bold">Learning journal</h2>
 
       {groups.length === 0 ? (
         <p className="text-pencil">Sessions you log show up here, with your notes.</p>

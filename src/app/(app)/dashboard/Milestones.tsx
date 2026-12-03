@@ -6,9 +6,9 @@ export default function Milestones({ items }: { items: Milestone[] }) {
   const next = items.filter((m) => !m.earned).sort((a, b) => b.progress - a.progress)[0];
 
   return (
-    <div className="sheet flex flex-col p-5">
+    <div className="sheet sticker flex flex-col p-5">
       <div className="mb-4 flex items-baseline justify-between">
-        <h2 className="font-display text-lg font-semibold">Milestones</h2>
+        <h2 className="font-display text-xl font-bold">Milestones</h2>
         <span className="text-sm text-pencil">
           {earned.length} of {items.length}
         </span>

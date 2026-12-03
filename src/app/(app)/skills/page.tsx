@@ -7,14 +7,19 @@ import type { Skill } from "@/lib/types";
 export default async function SkillsPage({ searchParams }: PageProps<"/skills">) {
   const { welcome } = await searchParams;
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const me = user!.id;
 
   const [{ data }, { data: sessionRows }] = await Promise.all([
     supabase
       .from("skills")
       .select("id, name, weekly_goal_days, color, archived")
+      .eq("user_id", me)
       .eq("archived", false)
       .order("created_at"),
-    supabase.from("sessions").select("skill_id, minutes"),
+    supabase.from("sessions").select("skill_id, minutes").eq("user_id", me),
   ]);
   const skills = (data ?? []) as Skill[];
 

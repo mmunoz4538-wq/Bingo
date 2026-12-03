@@ -9,9 +9,9 @@ export default function BingoCards({ weeks, days, todayKey }: Props) {
   const daysLeft = days.filter((d) => d >= todayKey).length; // including today
 
   return (
-    <div className="sheet p-5">
+    <div className="sheet sticker p-5 sm:p-6">
       <div className="mb-5 flex items-baseline justify-between gap-4">
-        <h2 className="font-display text-lg font-semibold">This week&apos;s card</h2>
+        <h2 className="font-display text-xl font-bold">This week&apos;s card</h2>
         <span className="text-sm text-pencil">
           {daysLeft === 1 ? "Last day of the week" : `${daysLeft} days left`}
         </span>

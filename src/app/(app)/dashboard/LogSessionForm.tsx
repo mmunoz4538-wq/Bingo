@@ -12,7 +12,7 @@ const QUICK = [10, 20, 30, 45, 60, 90];
 type Props = {
   skills: Skill[];
   todayKey: string;
-  onLogged: (day: string) => void;
+  onLogged: (day: string, skillId: string) => void;
 };
 
 export default function LogSessionForm({ skills, todayKey, onLogged }: Props) {
@@ -26,7 +26,7 @@ export default function LogSessionForm({ skills, todayKey, onLogged }: Props) {
 
   const [state, action, pending] = useActionState<FormState, FormData>(async (prev, fd) => {
     const result = await logSession(prev, fd);
-    if (result.ok && result.loggedOn) onLogged(result.loggedOn);
+    if (result.ok && result.loggedOn) onLogged(result.loggedOn, String(fd.get("skill_id")));
     return result;
   }, {});
 

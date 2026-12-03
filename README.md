@@ -23,9 +23,17 @@ Based on research into Duolingo, Strava, GitHub and other habit apps:
 - **Weekly goals reset on Monday** so one missed week doesn't wipe out a good month.
 - **Celebrate what you have** (Bingo, milestones), never guilt.
 
+### Friends (Phase 2)
+
+- Add friends by username, or share your profile link (`/u/username`)
+- Accept or decline requests
+- Friends page: each friend's current run, this week, their Bingo cards and a grid, plus a feed of what they're learning
+- Dashboard: who learned today, and a Friends panel ranked by today and current run
+- Profiles at `/u/username`. Progress is visible to friends only (enforced by Row-Level Security)
+
 ### Roadmap
 
-- **Phase 2:** friends, feed, reactions (🔥 👏), public profile pages `/u/username`
+- **Next:** reactions (🔥 👏) on friends' sessions
 - **Phase 3:** group challenges, streak freezes, weekly recap email
 - **Phase 4:** GitHub / LeetCode auto-import, milestones, share-as-image
 
@@ -36,8 +44,10 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Postgres + 
 ## Run it locally
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com) (free tier is fine).
-2. **Create the tables:** open *SQL Editor* in Supabase, paste the contents of
-   [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), and run it.
+2. **Create the tables:** open *SQL Editor* in Supabase and run each file in
+   [`supabase/migrations/`](supabase/migrations/) in order (`0001_init.sql`, then `0002_friends.sql`).
+   With the local Supabase CLI instead: `npx supabase start` applies them, and
+   `npx supabase migration up` applies new ones to a running local database.
 3. **Set env vars:**
    ```bash
    cp .env.example .env.local
