@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ▦ Squares
 
-## Getting Started
+**Show up for what you're learning.** Log a study session, fill a square. Watch your consistency grow on a GitHub-style grid — and (soon) see what your friends are learning too.
 
-First, run the development server:
+## Status: Phase 1 (MVP)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- [x] Sign up / log in (Supabase Auth, email + password, username)
+- [x] Pick up to 5 skills with a weekly goal (days per week) and a color
+- [x] Log a session in seconds: skill → minutes → optional "what I learned" note
+- [x] Contribution grid for all learning + one per skill
+- [x] Weekly goal progress (counts days, not streaks — one missed day doesn't reset anything)
+- [x] Recent sessions list with delete
+
+### Roadmap
+
+- **Phase 2:** friends, feed, reactions (🔥 👏), public profile pages `/u/username`
+- **Phase 3:** group challenges, streak freezes, weekly recap email
+- **Phase 4:** GitHub / LeetCode auto-import, milestones, share-as-image
+
+## Tech
+
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Postgres + Auth + Row-Level Security)
+
+## Run it locally
+
+1. **Create a Supabase project** at [supabase.com](https://supabase.com) (free tier is fine).
+2. **Create the tables:** open *SQL Editor* in Supabase, paste the contents of
+   [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), and run it.
+3. **Set env vars:**
+   ```bash
+   cp .env.example .env.local
+   ```
+   Fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   from *Project Settings → API*.
+4. **(Optional, for faster testing)** In *Authentication → Sign In / Providers → Email*,
+   turn off "Confirm email" so new accounts are logged in immediately.
+   If you leave it on, add `http://localhost:3000/auth/callback` under
+   *Authentication → URL Configuration → Redirect URLs*.
+5. **Start it:**
+   ```bash
+   npm install
+   npm run dev
+   ```
+   Open http://localhost:3000.
+
+## Project structure
+
+```
+src/
+  app/
+    page.tsx               landing page
+    login/                 sign in / sign up (server actions)
+    auth/callback/         email confirmation handler
+    (app)/                 signed-in area (shared nav)
+      dashboard/           grids, log form, weekly progress, recent sessions
+      skills/              add / archive skills
+      actions.ts           server actions: addSkill, logSession, …
+  components/
+    ContributionGrid.tsx   the GitHub-style grid
+  lib/
+    supabase/server.ts     Supabase client for server code
+    dates.ts               local-date helpers
+  proxy.ts                 refreshes auth session, guards private routes
+supabase/migrations/       database schema + RLS policies
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## How the data works
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| table      | what it holds                                              |
+|------------|------------------------------------------------------------|
+| `profiles` | one per user: `username`, `display_name` (public)          |
+| `skills`   | what a user is learning + `weekly_goal_days` + `color`     |
+| `sessions` | one row per study session: `minutes`, `note`, `logged_on`  |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Row-Level Security makes sure each user can only read and write their own skills and sessions.
+Dates are stored as the user's **local** calendar day, so a 11pm session counts for today.

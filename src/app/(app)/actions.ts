@@ -1,0 +1,87 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { SKILL_COLORS } from "@/lib/types";
+
+export type FormState = { error?: string; ok?: boolean };
+
+async function requireUser() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not signed in");
+  return { supabase, user };
+}
+
+export async function addSkill(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+
+  const name = String(formData.get("name") ?? "").trim();
+  const goal = Number(formData.get("weekly_goal_days") ?? 4);
+  const color = String(formData.get("color") ?? "green");
+
+  if (!name || name.length > 40) return { error: "Give the skill a name (max 40 characters)." };
+  if (!(goal >= 1 && goal <= 7)) return { error: "Weekly goal must be 1–7 days." };
+
+  const { count } = await supabase
+    .from("skills")
+    .select("id", { count: "exact", head: true })
+    .eq("archived", false);
+  if ((count ?? 0) >= 5) return { error: "Focus! You can track up to 5 skills at once." };
+
+  const { error } = await supabase.from("skills").insert({
+    user_id: user.id,
+    name,
+    weekly_goal_days: goal,
+    color: (SKILL_COLORS as readonly string[]).includes(color) ? color : "green",
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/skills");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
+export async function archiveSkill(formData: FormData) {
+  const { supabase } = await requireUser();
+  await supabase
+    .from("skills")
+    .update({ archived: true })
+    .eq("id", String(formData.get("id")));
+  revalidatePath("/skills");
+  revalidatePath("/dashboard");
+}
+
+export async function logSession(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+
+  const skillId = String(formData.get("skill_id") ?? "");
+  const minutes = Number(formData.get("minutes"));
+  const note = String(formData.get("note") ?? "").trim() || null;
+  const loggedOn = String(formData.get("logged_on") ?? "");
+
+  if (!skillId) return { error: "Pick a skill." };
+  if (!(minutes >= 1 && minutes <= 1440)) return { error: "Minutes must be between 1 and 1440." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(loggedOn)) return { error: "Invalid date." };
+  if (note && note.length > 500) return { error: "Keep the note under 500 characters." };
+
+  const { error } = await supabase.from("sessions").insert({
+    user_id: user.id,
+    skill_id: skillId,
+    minutes,
+    note,
+    logged_on: loggedOn,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
+export async function deleteSession(formData: FormData) {
+  const { supabase } = await requireUser();
+  await supabase.from("sessions").delete().eq("id", String(formData.get("id")));
+  revalidatePath("/dashboard");
+}
