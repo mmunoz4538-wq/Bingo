@@ -8,7 +8,9 @@ import { acceptFriendRequest, addFriendById, removeFriendship } from "../../frie
 import type { Session, Skill } from "@/lib/types";
 
 export default async function ProfilePage({ params }: PageProps<"/u/[username]">) {
-  const { username } = await params;
+  const { username: raw } = await params;
+  // Accept /u/tony, /u/@tony and /u/%40tony.
+  const username = decodeURIComponent(raw).replace(/^@/, "").toLowerCase();
   const supabase = await createClient();
   const {
     data: { user },
@@ -18,7 +20,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, username, display_name, created_at")
-    .eq("username", username.toLowerCase())
+    .eq("username", username)
     .maybeSingle();
   if (!profile) notFound();
 
