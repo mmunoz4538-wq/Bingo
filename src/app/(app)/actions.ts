@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { SKILL_COLORS } from "@/lib/types";
 
-export type FormState = { error?: string; ok?: boolean };
+export type FormState = { error?: string; ok?: boolean; loggedOn?: string; at?: number };
 
 async function requireUser() {
   const supabase = await createClient();
@@ -54,6 +54,18 @@ export async function archiveSkill(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
+export async function updateSkillGoal(formData: FormData) {
+  const { supabase } = await requireUser();
+  const goal = Number(formData.get("weekly_goal_days"));
+  if (!(goal >= 1 && goal <= 7)) return;
+  await supabase
+    .from("skills")
+    .update({ weekly_goal_days: goal })
+    .eq("id", String(formData.get("id")));
+  revalidatePath("/skills");
+  revalidatePath("/dashboard");
+}
+
 export async function logSession(_prev: FormState, formData: FormData): Promise<FormState> {
   const { supabase, user } = await requireUser();
 
@@ -77,7 +89,7 @@ export async function logSession(_prev: FormState, formData: FormData): Promise<
   if (error) return { error: error.message };
 
   revalidatePath("/dashboard");
-  return { ok: true };
+  return { ok: true, loggedOn, at: Date.now() };
 }
 
 export async function deleteSession(formData: FormData) {

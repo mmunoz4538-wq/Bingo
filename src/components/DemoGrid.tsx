@@ -20,5 +20,5 @@ export default function DemoGrid() {
     return out;
   }, []);
 
-  return <ContributionGrid data={data} color="green" />;
+  return <ContributionGrid data={data} color="green" cell={13} gap={3} label="Example year of learning" />;
 }

@@ -1,61 +1,60 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { archiveSkill } from "../actions";
 import AddSkillForm from "./AddSkillForm";
+import SkillRow from "./SkillRow";
 import type { Skill } from "@/lib/types";
-
-const DOT: Record<string, string> = {
-  green: "#40c463",
-  blue: "#4dabf7",
-  purple: "#9775fa",
-  orange: "#ffa94d",
-  pink: "#f783ac",
-};
 
 export default async function SkillsPage({ searchParams }: PageProps<"/skills">) {
   const { welcome } = await searchParams;
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("skills")
-    .select("id, name, weekly_goal_days, color, archived")
-    .eq("archived", false)
-    .order("created_at");
+
+  const [{ data }, { data: sessionRows }] = await Promise.all([
+    supabase
+      .from("skills")
+      .select("id, name, weekly_goal_days, color, archived")
+      .eq("archived", false)
+      .order("created_at"),
+    supabase.from("sessions").select("skill_id, minutes"),
+  ]);
   const skills = (data ?? []) as Skill[];
 
+  const totals: Record<string, { minutes: number; count: number }> = {};
+  for (const s of sessionRows ?? []) {
+    const t = (totals[s.skill_id] ??= { minutes: 0, count: 0 });
+    t.minutes += s.minutes;
+    t.count += 1;
+  }
+
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">
-          {welcome ? "Welcome! What are you learning?" : "Your skills"}
+    <div className="mx-auto max-w-3xl space-y-8">
+      <div className="space-y-2">
+        <h1 className="font-display text-4xl font-bold tracking-tight">
+          {welcome ? "Welcome. What are you learning?" : "What you're learning"}
         </h1>
-        <p className="text-sm text-muted">
-          Pick 1–3 things to focus on and how many days a week you want to show up for each.
+        <p className="max-w-xl text-pencil">
+          Pick one to three things and decide how many days a week you&apos;ll show up.
+          Hit that many days and you call Bingo for the week.
         </p>
       </div>
 
-      <div className="card">
-        <AddSkillForm />
+      <div className="sheet p-6">
+        <AddSkillForm atLimit={skills.length >= 5} />
       </div>
 
       {skills.length > 0 && (
-        <ul className="space-y-2">
-          {skills.map((s) => (
-            <li key={s.id} className="card flex items-center gap-3 py-3">
-              <span className="h-3 w-3 rounded-full" style={{ background: DOT[s.color] ?? DOT.green }} />
-              <span className="font-medium">{s.name}</span>
-              <span className="text-sm text-muted">{s.weekly_goal_days} days / week</span>
-              <form action={archiveSkill} className="ml-auto">
-                <input type="hidden" name="id" value={s.id} />
-                <button className="btn-ghost text-xs">Archive</button>
-              </form>
-            </li>
-          ))}
-        </ul>
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-semibold">Your skills</h2>
+          <ul className="sheet divide-y divide-rule">
+            {skills.map((s) => (
+              <SkillRow key={s.id} skill={s} minutes={totals[s.id]?.minutes ?? 0} count={totals[s.id]?.count ?? 0} />
+            ))}
+          </ul>
+        </section>
       )}
 
-      {skills.length > 0 && (
-        <div className="text-right">
-          <Link href="/dashboard" className="btn">Go to dashboard →</Link>
+      {skills.length > 0 && welcome && (
+        <div className="flex justify-end">
+          <Link href="/dashboard" className="btn">Log your first session</Link>
         </div>
       )}
     </div>

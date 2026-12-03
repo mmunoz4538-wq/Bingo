@@ -1,15 +1,27 @@
-# ▦ Squares
+# Bingo
 
 **Show up for what you're learning.** Log a study session, fill a square. Watch your consistency grow on a GitHub-style grid — and (soon) see what your friends are learning too.
 
-## Status: Phase 1 (MVP)
+## Status: Phase 1 (MVP) + polish
 
-- [x] Sign up / log in (Supabase Auth, email + password, username)
-- [x] Pick up to 5 skills with a weekly goal (days per week) and a color
-- [x] Log a session in seconds: skill → minutes → optional "what I learned" note
-- [x] Contribution grid for all learning + one per skill
-- [x] Weekly goal progress (counts days, not streaks — one missed day doesn't reset anything)
-- [x] Recent sessions list with delete
+- Sign up / log in (Supabase Auth, email + password, username)
+- Skills with a weekly goal, added as a commitment: "I'm learning Spanish and I'll show up 4 days a week"
+- Log a session in seconds: skill chips, quick durations, Today / Yesterday / Earlier, optional note
+- **This week's card:** each skill's weekly goal is a row of squares. Fill them all and you call **Bingo!**
+- Year grid for everything or per skill. Hover a square to see the day, click it to open that day's sessions
+- Stats: current run, longest run, this week vs. the same point last week, all-time hours
+- Milestones earned automatically (first square, 7 in a row, first Bingo, 10 hours, …)
+- Learning journal grouped by day, with two-step remove
+- Light and dark mode, mobile layout, reduced-motion support
+
+### Design notes
+
+Based on research into Duolingo, Strava, GitHub and other habit apps:
+
+- **Any session counts.** Duolingo found a lower bar kept far more people on a streak.
+- **A run is never shown as broken before the day is over**, and you can log yesterday's session today.
+- **Weekly goals reset on Monday** so one missed week doesn't wipe out a good month.
+- **Celebrate what you have** (Bingo, milestones), never guilt.
 
 ### Roadmap
 
