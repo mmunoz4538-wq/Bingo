@@ -41,6 +41,13 @@ Based on research into Duolingo, Strava, GitHub and other habit apps:
 - **Weekly recap** at `/recap`: last week's squares, time vs. the week before, your cards, what you learned,
   and your friends' week. The dashboard links to it on Mondays and Tuesdays
 
+### Skill pages
+
+Every skill has its own page at `/skills/<id>` (click a skill name anywhere):
+current and longest run for that skill, Bingo weeks, total time, average day,
+a month calendar of big daily squares (click a day to see its sessions and notes),
+the last 12 weeks against your goal, the skill's year grid, and its journal.
+
 ### Roadmap
 
 - Deploy (Vercel + hosted Supabase) so friends can join from anywhere

@@ -30,7 +30,9 @@ export default function BingoCards({ weeks, days, todayKey }: Props) {
           return (
             <li key={w.skill.id} className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <div className="w-36 min-w-0">
-                <div className="truncate font-semibold">{w.skill.name}</div>
+                <Link href={`/skills/${w.skill.id}`} className="block truncate font-semibold hover:underline">
+                  {w.skill.name}
+                </Link>
                 <div className="text-xs text-pencil">{goal} days a week</div>
               </div>
 

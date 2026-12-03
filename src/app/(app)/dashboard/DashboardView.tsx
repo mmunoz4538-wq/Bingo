@@ -229,6 +229,11 @@ export default function DashboardView({
               {s.name}
             </button>
           ))}
+          {view !== "all" && skillById[view] && (
+            <Link href={`/skills/${view}`} className="ml-auto text-sm font-semibold underline-offset-2 hover:underline">
+              Open {skillById[view].name} page
+            </Link>
+          )}
         </div>
 
         <ScrollToEnd className="overflow-x-auto pb-1">

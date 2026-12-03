@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { archiveSkill, updateSkillGoal } from "../actions";
 import { swatch } from "@/lib/colors";
@@ -15,7 +16,9 @@ export default function SkillRow({ skill, minutes, count }: Props) {
     <li className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4">
       <span className="h-4 w-4 shrink-0 rounded-[3px]" style={{ background: swatch(skill.color) }} />
       <div className="min-w-0 flex-1">
-        <div className="font-display text-lg font-semibold">{skill.name}</div>
+        <Link href={`/skills/${skill.id}`} className="font-display text-lg font-semibold hover:underline">
+          {skill.name}
+        </Link>
         <div className="text-sm text-pencil">
           {count === 0
             ? "No sessions yet"

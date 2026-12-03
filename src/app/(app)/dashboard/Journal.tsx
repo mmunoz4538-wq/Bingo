@@ -9,7 +9,13 @@ import { useTodayKey } from "@/lib/useToday";
 import type { Reaction, Session, Skill } from "@/lib/types";
 import Reactions from "@/components/Reactions";
 
-type Props = { sessions: Session[]; skillById: Record<string, Skill>; reactions: Reaction[]; me: string };
+type Props = {
+  sessions: Session[];
+  skillById: Record<string, Skill>;
+  reactions: Reaction[];
+  me: string;
+  title?: string;
+};
 
 function dayLabel(key: string, todayKey: string | null): string {
   if (!todayKey) return key;
@@ -19,7 +25,7 @@ function dayLabel(key: string, todayKey: string | null): string {
   return fromKey(key).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
 }
 
-export default function Journal({ sessions, skillById, reactions, me }: Props) {
+export default function Journal({ sessions, skillById, reactions, me, title = "Learning journal" }: Props) {
   const todayKey = useTodayKey();
   const [limit, setLimit] = useState(12);
   const shown = sessions.slice(0, limit);
@@ -33,7 +39,7 @@ export default function Journal({ sessions, skillById, reactions, me }: Props) {
 
   return (
     <section className="sheet sticker p-5 sm:p-6">
-      <h2 className="font-display mb-4 text-xl font-bold">Learning journal</h2>
+      <h2 className="font-display mb-4 text-xl font-bold">{title}</h2>
 
       {groups.length === 0 ? (
         <p className="text-pencil">Sessions you log show up here, with your notes.</p>
